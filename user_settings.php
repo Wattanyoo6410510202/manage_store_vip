@@ -1,0 +1,225 @@
+<?php
+require_once 'config.php';
+include('header.php');
+include('assets/alert.php');
+?>
+
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+
+<div class="container-fluid p-0">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden sticky top-6">
+                <form id="user-form" action="api/process_user.php" method="POST" class="p-2 space-y-4">
+                    <input type="hidden" name="user_id" id="form-user-id" value="">
+
+                    <div>
+                        <input type="text" name="name" id="form-name" required
+                            class="w-full border-slate-200 rounded-xl p-2.5 text-sm border focus:ring-2 focus:ring-slate-600 outline-none transition"
+                            placeholder="ชื่อ-นามสกุล *">
+                    </div>
+
+                    <div>
+                        <input type="text" name="username" id="form-username" required
+                            class="w-full border-slate-200 rounded-xl p-2.5 text-sm border focus:ring-2 focus:ring-slate-600 outline-none transition"
+                            placeholder="Username *">
+                    </div>
+
+                    <div>
+                        <input type="password" name="password" id="form-password"
+                            class="w-full border-slate-200 rounded-xl p-2.5 text-sm border focus:ring-2 focus:ring-slate-600 outline-none transition"
+                            placeholder="กำหนดรหัสผ่าน">
+                        <p id="pw-hint" class="text-[12px] text-slate-400 mt-1 hidden italic">
+                            <i class="fas fa-info-circle mr-1"></i> เว้นว่างไว้หากไม่ต้องการเปลี่ยนรหัสผ่านเดิม
+                        </p>
+                    </div>
+
+                    <div>
+                        <select name="role" id="form-role"
+                            class="w-full border-slate-200 rounded-xl p-2.5 text-sm border focus:ring-2 focus:ring-slate-600 outline-none bg-white appearance-none">
+                            <option value="staff">Staff (พนักงานทั่วไป)</option>
+                            <option value="admin">Admin (ผู้ดูแลระบบ)</option>
+                            <option value="gm">GM (ผู้จัดการ)</option>
+                            <option value="mgr">Manager (ผู้จัดการ)</option>
+                            <option value="mgr2">Manager 2 (ผู้จัดการ 2)</option>
+                            <option value="acc">Account (บัญชี)</option>
+                            <option value="procure">Procurement (ผู้จัดซื้อ)</option>
+                            <option value="fin">Finance (ผู้จัดการการเงิน)</option>
+                            <option value="viewer">Viewer (ผู้ชม)</option>
+                            <option value="gmhok">GM HOK</option>
+                            <option value="gmhr">GM HR</option>
+                            <option value="staff_hr">Staff HR</option>
+                            <option value="gmacc">GM ACC</option>
+                            <option value="gmshotel">GM SHotel</option>
+                            <option value="gmmanonta">GM Manonta</option>
+                            <option value="gmnijuni">GM Nijuni</option>
+                            <option value="hok">HOK</option>
+                            <option value="staff_shotel">Staff SHotel</option>
+                            <option value="staff_manonta">Staff Manonta</option>
+                            <option value="staff_nijuni">Staff Nijuni</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <select name="supplier_id" id="form-supplier-id"
+                            class="w-full border-slate-200 rounded-xl p-2.5 text-sm border focus:ring-2 focus:ring-slate-600 outline-none bg-white appearance-none">
+                            <option value="0">-- ไม่ระบุ Supplier --</option>
+                            <?php
+                            $sup_query = mysqli_query($conn, "SELECT id, company_name FROM suppliers ORDER BY company_name ASC");
+                            while ($sup = mysqli_fetch_assoc($sup_query)): ?>
+                                <option value="<?= $sup['id'] ?>"><?= $sup['company_name'] ?></option>
+                            <?php endwhile; ?>
+                        </select>
+                        <p class="text-[12px] text-slate-400 mt-1 italic">
+                            <i class="fas fa-info-circle mr-1"></i> ผูกผู้ใช้งานกับ Supplier (ถ้ามี)
+                        </p>
+                    </div>
+
+                    <div class="pt-2">
+                        <button type="submit" name="save_user" id="form-submit-btn"
+                            class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl transition shadow-lg flex items-center justify-center">
+                            <i class="fas fa-save mr-2"></i> บันทึกข้อมูล
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="lg:col-span-8">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <div class="flex items-center justify-between">
+                    <button type="button" onclick="resetUserForm()" class="text-sm text-slate-700 hover:underline">
+                        <i class="fas fa-plus-circle mr-1"></i> เพิ่มผู้ใช้งานใหม่
+                    </button>
+                </div>
+                <table id="userTable" class="table table-hover w-full">
+                    <thead>
+                        <tr class="text-slate-800 text-[11px] uppercase">
+                            <th>ผู้ใช้งาน</th>
+                            <th>Username</th>
+                            <th>ระดับสิทธิ์</th>
+                            <th>Supplier</th>
+                            <th class="text-center">จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-sm">
+                        <?php
+                        // เปลี่ยนจาก users.supplier_id เป็น users.sup_id
+                        $query = mysqli_query($conn, "SELECT users.*, suppliers.company_name FROM users LEFT JOIN suppliers ON users.sup_id = suppliers.id ORDER BY users.id DESC");
+                        while ($row = mysqli_fetch_assoc($query)):
+                            $json_data = htmlspecialchars(json_encode($row, JSON_UNESCAPED_UNICODE));
+                            ?>
+                            <tr class="align-middle border-b border-slate-50 last:border-0 hover:bg-slate-50/30 transition">
+                                <td class="py-4">
+                                    <div class="flex items-center">
+                                        <div
+                                            class="w-10 h-10 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center mr-3">
+                                            <i class="fas fa-user-shield"></i>
+                                        </div>
+                                        <div class="font-bold text-slate-700"><?= $row['name'] ?></div>
+                                    </div>
+                                </td>
+                                <td class="text-slate-500"><?= $row['username'] ?></td>
+                                <td>
+                                    <?php
+                                    // กำหนดสีตาม Role (แบบตัวเต็มครบทุกสถานะ)
+                                    $role_styles = [
+                                        'admin' => 'bg-purple-100 text-purple-600',   // ผู้ดูแลระบบ (สีม่วง) - เหมือนเดิม
+                                        'gm' => 'bg-amber-50 text-amber-700',     // ผู้จัดการ (สีส้ม/ทอง)
+                                        'staff' => 'bg-sky-50 text-sky-700',
+                                        'procure' => 'bg-sky-50 text-sky-700',       // พนักงาน (สีฟ้า)
+                                        'fin' => 'bg-green-50 text-green-700',       // ผู้จัดการการเงิน (สีเขียว)
+                                
+                                        'gmhok' => 'bg-rose-50 text-rose-700',       // GM HOK (สีชมพูเข้ม/แดง)
+                                        'hok' => 'bg-emerald-50 text-emerald-700', // HOK (สีเขียวมรกต)
+                                        'viewer' => 'bg-slate-100 text-slate-500',     // ผู้ชม (สีเทา)
+                                    ];
+
+                                    // ดึง Class ตาม Role ถ้าไม่มีในรายการให้ใช้สีเทามาตรฐาน
+                                    $current_style = $role_styles[$row['role']] ?? 'bg-slate-100 text-slate-400';
+                                    ?>
+
+                                    <span
+                                        class="px-3 py-1 rounded-full text-[12px] font-bold uppercase <?= $current_style ?>">
+                                        <i class="fas fa-circle text-[6px] mr-1 opacity-50"></i>
+                                        <?= htmlspecialchars($row['role']) ?>
+                                    </span>
+                                </td>
+                                <td class="text-slate-500 text-xs">
+                                    <?= $row['company_name'] ? htmlspecialchars($row['company_name']) : '<span class="text-slate-300 italic">ไม่ระบุ</span>' ?>
+                                </td>
+                                <td class="text-center space-x-2">
+                                    <button type="button" class="text-slate-400 hover:text-slate-700 transition p-2"
+                                        onclick='editUser(<?= $json_data ?>)'>
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <a href="api/process_user.php?delete_id=<?= $row['id'] ?>"
+                                        onclick="return confirm('คุณแน่ใจหรือไม่ที่จะลบผู้ใช้นี้?')"
+                                        class="text-red-300 hover:text-red-500 transition p-2">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        <?php endwhile; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.0.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+<script>
+    $(document).ready(function () {
+        $('#userTable').DataTable({
+            language: { url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/th.json' },
+            ordering: false,
+            pageLength: 10
+        });
+    });
+
+    function editUser(data) {
+        $('#form-title').text('แก้ไขข้อมูล: ' + data.username);
+        $('#form-user-id').val(data.id);
+        $('#form-name').val(data.name);
+        $('#form-username').val(data.username);
+        $('#form-role').val(data.role);
+
+        // --- จุดที่ต้องแก้คือตรงนี้ครับจาร ---
+        // เปลี่ยนจาก data.supplier_id เป็น data.sup_id ให้ตรงกับ SQL ที่ Query ออกมา
+        $('#form-supplier-id').val(data.sup_id || '0');
+
+        // สำหรับการแก้ไข รหัสผ่านไม่ต้อง Required
+        $('#form-password').val('').attr('placeholder', 'ป้อนรหัสใหม่ถ้าต้องการเปลี่ยน');
+        $('#pw-hint').removeClass('hidden');
+
+        // เปลี่ยนสถานะปุ่ม
+        $('#form-submit-btn')
+            .text('อัปเดตข้อมูล')
+            .attr('name', 'update_user')
+            .addClass('bg-slate-800')
+            .removeClass('bg-slate-900');
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetUserForm() {
+        $('#form-title').text('ลงทะเบียนผู้ใช้งาน');
+        $('#form-user-id').val('');
+        $('#user-form')[0].reset();
+
+        $('#form-password').attr('placeholder', 'กำหนดรหัสผ่าน');
+        $('#pw-hint').addClass('hidden');
+
+        $('#form-submit-btn')
+            .text('บันทึกข้อมูล')
+            .attr('name', 'save_user')
+            .addClass('bg-slate-900')
+            .removeClass('bg-slate-800');
+    }
+</script>
+
+<?php include 'footer.php'; ?>

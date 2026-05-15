@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 60" width="200" height="60">
+  <defs>
+    <linearGradient id="vip-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#cbd5e1;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#94a3b8;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="phone-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#94a3b8;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#475569;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <!-- Phone icon -->
+  <g transform="translate(8, 14)">
+    <rect x="5" y="0" width="22" height="32" rx="4" ry="4" fill="url(#phone-grad)" stroke="#475569" stroke-width="0.8"/>
+    <rect x="9" y="3" width="14" height="19" rx="1.5" fill="#0f172a"/>
+    <rect x="11" y="25" width="10" height="1.5" rx="0.8" fill="#0f172a"/>
+    <circle cx="16" cy="28.5" r="1.8" fill="#64748b"/>
+  </g>
+  <!-- VIP text -->
+  <text x="42" y="32" font-family="'Segoe UI', Arial, sans-serif" font-size="24" font-weight="900" fill="url(#vip-grad)" letter-spacing="2">VIP</text>
+  <!-- Phone text -->
+  <text x="42" y="50" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600" fill="#64748b" letter-spacing="4">PHONE</text>
+</svg>
